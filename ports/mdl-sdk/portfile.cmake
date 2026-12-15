@@ -83,7 +83,12 @@ vcpkg_from_github(
     REF 2026.1.0
     SHA512 916bca0d97a82db4946b0a2f3effdfe4f6686f83e79313d1c30a86ea907f9dd32c68397ccc1eb02aa1c6e6684dcd12515b3c9f376ef2832594a5cd07efb36010
     HEAD_REF master
+    PATCHES use-vcpkg-zlib.patch
 )
+
+file(GLOB _bundled_zlib_files "${SOURCE_PATH}/src/base/lib/zlib/*.c" "${SOURCE_PATH}/src/base/lib/zlib/*.h")
+list(FILTER _bundled_zlib_files EXCLUDE REGEX "/i_zlib\\.h$")
+file(REMOVE ${_bundled_zlib_files})
 
 vcpkg_find_acquire_program(PYTHON3)
 
@@ -126,7 +131,7 @@ vcpkg_cmake_configure(
         -Dclang_PATH:PATH=${LLVM_CLANG}
 )
 
-vcpkg_cmake_install()
+vcpkg_cmake_install(ADD_BIN_TO_PATH)
 
 vcpkg_copy_pdbs()
 
@@ -165,9 +170,9 @@ file(REMOVE_RECURSE
 # Install usage file
 file(INSTALL "${CMAKE_CURRENT_LIST_DIR}/usage" DESTINATION "${CURRENT_PACKAGES_DIR}/share/${PORT}")
 
-# Merge all license files into copyright
-file(INSTALL "${SOURCE_PATH}/LICENSE.md" DESTINATION "${CURRENT_PACKAGES_DIR}/share/${PORT}" RENAME copyright)
-file(READ "${SOURCE_PATH}/LICENSE_IMAGES.md" _images)
-file(APPEND "${CURRENT_PACKAGES_DIR}/share/${PORT}/copyright" "\n\n${_images}")
-file(READ "${SOURCE_PATH}/LICENSE_THIRD_PARTY.md" _third_party)
-file(APPEND "${CURRENT_PACKAGES_DIR}/share/${PORT}/copyright" "\n\n${_third_party}")
+vcpkg_install_copyright(FILE_LIST
+    "${SOURCE_PATH}/LICENSE.md"
+    "${SOURCE_PATH}/LICENSE_IMAGES.md"
+    "${SOURCE_PATH}/LICENSE_THIRD_PARTY.md"
+    "${SOURCE_PATH}/src/base/lib/simde/LICENSE.TXT"
+)

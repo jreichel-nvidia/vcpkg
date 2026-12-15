@@ -1,0 +1,167 @@
+diff --git a/src/base/data/attr/CMakeLists.txt b/src/base/data/attr/CMakeLists.txt
+index b336271..68f7a43 100644
+--- a/src/base/data/attr/CMakeLists.txt
++++ b/src/base/data/attr/CMakeLists.txt
+@@ -45,6 +45,7 @@ create_from_base_preset(
+ target_add_dependencies(TARGET ${PROJECT_NAME}
+     DEPENDS
+         boost
++        base-lib-zlib
+     )
+ 
+ # add unit tests
+diff --git a/src/base/data/serial/CMakeLists.txt b/src/base/data/serial/CMakeLists.txt
+index 6c7fdcb..0c954de 100644
+--- a/src/base/data/serial/CMakeLists.txt
++++ b/src/base/data/serial/CMakeLists.txt
+@@ -34,6 +34,7 @@ create_from_base_preset(
+ target_add_dependencies(TARGET ${PROJECT_NAME}
+     DEPENDS
+         boost
++        base-lib-zlib
+     )
+ 
+ # add unit tests
+diff --git a/src/base/data/serial/i_compressed_serialization.h b/src/base/data/serial/i_compressed_serialization.h
+index 5b72828..8b3acd6 100644
+--- a/src/base/data/serial/i_compressed_serialization.h
++++ b/src/base/data/serial/i_compressed_serialization.h
+@@ -9,7 +9,7 @@
+ 
+ #include "serial.h"
+ #include <vector>
+-#include <base/lib/zlib/zlib.h>
++#include <zlib.h>
+ 
+ namespace MI {
+ namespace SERIAL {
+diff --git a/src/base/lib/libzip/CMakeLists.txt b/src/base/lib/libzip/CMakeLists.txt
+index bfec04c..ecafc65 100644
+--- a/src/base/lib/libzip/CMakeLists.txt
++++ b/src/base/lib/libzip/CMakeLists.txt
+@@ -162,8 +162,6 @@ endif()
+ create_from_base_preset(
+     TARGET ${PROJECT_NAME}
+     SOURCES ${PROJECT_SOURCES}
+-    ADDITIONAL_INCLUDE_DIRS 
+-        ${CMAKE_CURRENT_SOURCE_DIR}/../zlib
+     # Exclude third-party sources from standalone header checks.
+     NO_HEADER_CHECK
+     )
+@@ -174,6 +172,12 @@ target_add_dependencies(TARGET ${PROJECT_NAME}
+         boost
+     )
+ 
++find_package(ZLIB REQUIRED)
++target_link_libraries(${PROJECT_NAME}
++    PRIVATE
++        ZLIB::ZLIB
++    )
++
+ # additional defines
+ target_compile_definitions(${PROJECT_NAME} 
+     PRIVATE
+diff --git a/src/base/lib/zlib/CMakeLists.txt b/src/base/lib/zlib/CMakeLists.txt
+index 8b67097..21cf760 100644
+--- a/src/base/lib/zlib/CMakeLists.txt
++++ b/src/base/lib/zlib/CMakeLists.txt
+@@ -5,39 +5,15 @@
+ # name of the target and the resulting library
+ set(PROJECT_NAME base-lib-zlib)
+ 
++find_package(ZLIB REQUIRED)
++
+ # collect sources
+ set(PROJECT_HEADERS
+-    "crc32.h"
+-    "deflate.h"
+-    "gzguts.h"
+-    "inffast.h"
+-    "inffixed.h"
+-    "inflate.h"
+-    "inftrees.h"
+     "i_zlib.h"
+-    "trees.h"
+-    "zconf.h"
+-    "zlib.h"
+-    "zutil.h"
+     )
+ 
+ set(PROJECT_SOURCES 
+     "zlib_wrapper.cpp"
+-    "adler32.c"
+-    "compress.c"
+-    "crc32.c"
+-    "deflate.c"
+-    "infback.c"
+-    "inffast.c"
+-    "inflate.c"
+-    "inftrees.c"
+-    "trees.c"
+-    "uncompr.c"
+-    "zutil.c"
+-    "gzread.c"
+-    "gzwrite.c"
+-    "gzclose.c"
+-    "gzlib.c"
+     ${PROJECT_HEADERS}
+     )
+ 
+@@ -48,3 +24,8 @@ create_from_base_preset(
+     # Exclude third-party sources from standalone header checks.
+     NO_HEADER_CHECK
+     )
++
++target_link_libraries(${PROJECT_NAME}
++    PUBLIC
++        ZLIB::ZLIB
++    )
+diff --git a/src/base/lib/zlib/i_zlib.h b/src/base/lib/zlib/i_zlib.h
+index 576b710..3e0c51c 100644
+--- a/src/base/lib/zlib/i_zlib.h
++++ b/src/base/lib/zlib/i_zlib.h
+@@ -14,7 +14,7 @@
+ #ifndef BASE_LIB_ZLIB_H
+ #define BASE_LIB_ZLIB_H
+ 
+-#include "zlib.h"                       // the actual main ZLIB header file
++#include <zlib.h>                       // the actual main ZLIB header file
+ 
+ #include <base/system/main/types.h>
+ #include <cstddef>
+diff --git a/src/base/lib/zlib/zlib_wrapper.cpp b/src/base/lib/zlib/zlib_wrapper.cpp
+index 169df37..af17ac3 100644
+--- a/src/base/lib/zlib/zlib_wrapper.cpp
++++ b/src/base/lib/zlib/zlib_wrapper.cpp
+@@ -7,9 +7,6 @@
+ 
+ #include "pch.h"
+ #include "i_zlib.h"
+-#ifdef DEBUG
+-#include "zutil.h"
+-#endif // DEBUG
+ 
+ namespace MI {
+ namespace ZLIB {
+@@ -54,9 +51,6 @@ Uint32 crc32_combine(Uint32 crc1, Uint32 crc2, size_t len2)
+ 
+ void set_z_verbose(int level)
+ {
+-#ifdef DEBUG
+-    z_verbose = level;
+-#endif // DEBUG
+     (void) level; // stop compiler warnings about unused parameter
+ }
+ 
+@@ -68,11 +62,7 @@ void set_z_verbose(int level)
+ 
+ int get_z_verbose()
+ {
+-#ifdef DEBUG
+-    return z_verbose;
+-#else // DEBUG
+     return 0;
+-#endif // DEBUG
+ }
+ 
+ }}      // namespace MI::ZLIB
